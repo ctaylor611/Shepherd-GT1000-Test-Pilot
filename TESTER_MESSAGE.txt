@@ -1,0 +1,7 @@
+Hi — thanks again for offering to test Shepherd with your GT-1000.
+
+I have prepared an Apple Silicon (M-series) Mac build specifically for this first hardware test. It is a read-only utility: it can detect the GT-1000 and request the current temporary patch name, but it does not contain parameter-write controls.
+
+I am distributing it through the Shepherd GitHub release rather than sending an executable directly through Messenger. Please read the release notes and README before running it. Because this is an early development build and is not yet Apple-notarized, macOS may show a security warning on first launch.
+
+If you are comfortable testing it, please run the Offline Protocol Self-Test first, then connect the GT-1000, Detect it, and Read Current Temporary Patch Name. Save the diagnostic report and send it back to me. A failure report is just as useful as a successful one at this stage.

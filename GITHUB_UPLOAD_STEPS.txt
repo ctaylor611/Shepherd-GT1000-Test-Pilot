@@ -1,0 +1,22 @@
+HOW TO BUILD THE MAC APP ON GITHUB
+
+1. Open your Shepherd-GT1000-Test-Pilot repository on GitHub.
+2. Upload these files/folders to the repository root:
+   - gt1000_test_pilot.py
+   - requirements.txt
+   - README.md
+   - TESTER_MESSAGE.txt
+   - .github/workflows/build-macos-arm64.yml
+3. Commit the files to main.
+4. Open the Actions tab.
+5. Select "Build macOS Apple Silicon Test Pilot".
+6. Click "Run workflow" and run it from main.
+7. Wait for the workflow to finish with a green check.
+8. Open that workflow run.
+9. Under Artifacts, download:
+   Shepherd-GT1000-Test-Pilot-macOS-Apple-Silicon
+10. Unzip the downloaded artifact. It contains:
+    - Shepherd_GT1000_Test_Pilot_v0.2.2_macOS_Apple_Silicon_READ_ONLY.zip
+    - SHA256SUMS.txt
+11. Add BOTH files as assets to your GitHub pre-release.
+12. Do not replace an existing tester binary silently; use v0.2.2 as a new release or clearly add it as the macOS v0.2.2 asset.
