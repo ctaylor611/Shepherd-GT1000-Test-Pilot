@@ -1,0 +1,100 @@
+name: Build macOS Apple Silicon Test Pilot
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'gt1000-testpilot-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos-arm64:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Verify Apple Silicon runner
+        shell: bash
+        run: |
+          set -euxo pipefail
+          uname -a
+          test "$(uname -m)" = "arm64"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Protocol smoke test
+        shell: bash
+        run: |
+          python - <<'PY'
+          import gt1000_test_pilot as g
+          q = g.build_rq1(0x10, g.PATCH_NAME_ADDRESS, g.PATCH_NAME_LENGTH)
+          assert q[0] == 0xF0 and q[-1] == 0xF7
+          assert q[1] == 0x41
+          assert tuple(q[3:7]) == g.MODEL_ID
+          assert q[7] == 0x11
+          name = b'SHEPHERD TEST'.ljust(16, b' ')
+          addr = g.PATCH_NAME_ADDRESS
+          cs = g.roland_checksum((*addr, *name))
+          d = bytes((0xF0,0x41,0x10,*g.MODEL_ID,0x12,*addr,*name,cs,0xF7))
+          dev, parsed_addr, data = g.parse_gt1000_dt1(d)
+          assert dev == 0x10
+          assert parsed_addr == addr
+          assert g.decode_patch_name(data) == 'SHEPHERD TEST'
+          print('Protocol smoke test PASS')
+          PY
+
+      - name: Build native arm64 app
+        shell: bash
+        run: |
+          set -euxo pipefail
+          pyinstaller \
+            --noconfirm \
+            --clean \
+            --windowed \
+            --name "Shepherd GT-1000 Test Pilot" \
+            --osx-bundle-identifier "com.shepherd.gt1000.testpilot" \
+            --collect-all rtmidi \
+            gt1000_test_pilot.py
+
+      - name: Verify architecture
+        shell: bash
+        run: |
+          set -euxo pipefail
+          BIN="dist/Shepherd GT-1000 Test Pilot.app/Contents/MacOS/Shepherd GT-1000 Test Pilot"
+          file "$BIN"
+          file "$BIN" | grep -q 'arm64'
+
+      - name: Ad-hoc sign app bundle
+        shell: bash
+        run: |
+          set -euxo pipefail
+          codesign --force --deep --sign - "dist/Shepherd GT-1000 Test Pilot.app"
+          codesign --verify --deep --strict --verbose=2 "dist/Shepherd GT-1000 Test Pilot.app"
+
+      - name: Package ZIP and checksum
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent \
+            "dist/Shepherd GT-1000 Test Pilot.app" \
+            "release/Shepherd_GT1000_Test_Pilot_v0.2.2_macOS_Apple_Silicon_READ_ONLY.zip"
+          shasum -a 256 release/*.zip | tee release/SHA256SUMS.txt
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shepherd-GT1000-Test-Pilot-macOS-Apple-Silicon
+          path: release/*
